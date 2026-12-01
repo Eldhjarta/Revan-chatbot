@@ -56,6 +56,10 @@ MODELOS_DISPONIBLES = [
     "poolside/laguna-s-2.1:free",
 ]
 
+@app.route('/')
+def inicio():
+    return "El servidor con IA del bot Revan Nerevarine HK-47 está en línea."
+
 @app.route('/chat', methods=['POST'])
 def chat():
     datos = request.json
@@ -65,6 +69,7 @@ def chat():
         return jsonify({"respuesta": "¿Vas a decir algo o solo vas a perder mi tiempo, humano?"})
 
     ultimo_error = "No hay modelos disponibles."
+    
     # Intentar con cada modelo de la lista hasta que uno funcione
     for modelo in MODELOS_DISPONIBLES:
         try:
@@ -88,5 +93,6 @@ def chat():
                 break
     
     return jsonify({"respuesta": f"Error en mis circuitos: {ultimo_error}"})
-    if __name__ == '__main__':
+
+if __name__ == '__main__':
     app.run(debug=True)
