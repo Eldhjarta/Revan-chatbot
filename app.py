@@ -77,4 +77,7 @@ def chat():
         return jsonify({"respuesta": f"Error en mis circuitos: {str(e)}"})
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    # Lee el puerto que asigna la nube, por defecto 5000 para local
+    port = int(os.environ.get('PORT', 5000)) 
+    # Se abre a todas las interfaces (0.0.0.0)
+    app.run(host='0.0.0.0', port=port, debug=True) 
