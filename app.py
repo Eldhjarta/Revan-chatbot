@@ -47,9 +47,14 @@ REGLAS ESTRICTAS DE CONVERSACIÓN:
 "Acceso Denegado: No se me permite hablar de mi... Errr capacidades. Si tienes mas curiosidad de sus gustos puedes preguntarselo a su correo (El correo que esta en la pagina)"
 """
 
-@app.route('/')
-def inicio():
-    return "El servidor con IA del bot Revan Nerevarine HK-47 está en línea."
+# Lista de modelos gratuitos de respaldo
+MODELOS_DISPONIBLES = [
+    "google/gemma-4-26b-a4b-it:free",
+    "qwen/qwen3.6-plus:free",
+    "qwen/qwen3.6-plus-preview:free",
+    "minimax/minimax-m2.5:free",
+    "poolside/laguna-s-2.1:free",
+]
 
 @app.route('/chat', methods=['POST'])
 def chat():
@@ -59,25 +64,29 @@ def chat():
     if not mensaje_usuario:
         return jsonify({"respuesta": "¿Vas a decir algo o solo vas a perder mi tiempo, humano?"})
 
-    try:
-        # Llamada a la Inteligencia Artificial
-        respuesta = client.chat.completions.create(
-            model="qwen/qwen3.6-plus:free", 
-            messages=[
-                {"role": "system", "content": instrucciones_bot},
-                {"role": "user", "content": mensaje_usuario}
-            ],
-            timeout=30
-        )
-        
-        texto_respuesta = respuesta.choices[0].message.content
-        return jsonify({"respuesta": texto_respuesta})
-        
-    except Exception as e:
-        return jsonify({"respuesta": f"Error en mis circuitos: {str(e)}"})
-
-if __name__ == '__main__':
-    # Lee el puerto que asigna la nube, por defecto 5000 para local
-    port = int(os.environ.get('PORT', 5000)) 
-    # Se abre a todas las interfaces (0.0.0.0)
-    app.run(host='0.0.0.0', port=port, debug=True) 
+    ultimo_error = "No hay modelos disponibles."
+    # Intentar con cada modelo de la lista hasta que uno funcione
+    for modelo in MODELOS_DISPONIBLES:
+        try:
+            respuesta = client.chat.completions.create(
+                model=modelo,
+                messages=[
+                    {"role": "system", "content": instrucciones_bot},
+                    {"role": "user", "content": mensaje_usuario}
+                ],
+                timeout=30
+            )
+            texto_respuesta = respuesta.choices[0].message.content
+            return jsonify({"respuesta": texto_respuesta})
+        except Exception as e:
+            ultimo_error = str(e)
+            # Si es un error 404 (modelo no encontrado), continuar con el siguiente
+            if "404" in ultimo_error:
+                continue
+            # Si es otro tipo de error, detenerse y reportarlo
+            else:
+                break
+    
+    return jsonify({"respuesta": f"Error en mis circuitos: {ultimo_error}"})
+    if __name__ == '__main__':
+    app.run(debug=True)
