@@ -62,7 +62,7 @@ def chat():
     try:
         # Llamada a la Inteligencia Artificial
         respuesta = client.chat.completions.create(
-            model="meta-llama/llama-3.1-8b-instruct:free", 
+            model="qwen/qwen3.6-plus:free", 
             messages=[
                 {"role": "system", "content": instrucciones_bot},
                 {"role": "user", "content": mensaje_usuario}
