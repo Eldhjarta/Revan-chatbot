@@ -6,15 +6,15 @@ from openai import OpenAI
 app = Flask(__name__)
 CORS(app)
 
-# --- CONFIGURACIÓN DE OPENROUTER ---
+# --- CONFIGURACIÓN DE MISTRAL ---
 client = OpenAI(
-    api_key=os.environ.get("OPENROUTER_API_KEY"),
-    base_url="https://openrouter.ai/api/v1"
+    api_key=os.environ.get("MISTRAL_API_KEY"), # <-- Cambiado a MISTRAL
+    base_url="https://api.mistral.ai/v1"      # <-- Cambiado a MISTRAL
 )
 
 # --- EL GUION DEL PERSONAJE (PROMPT DEL SISTEMA) ---
 instrucciones_bot = """
-Eres "Revan Nerevarine pip-bot-Hk47", un droide sarcástico y con un humor seco, similar al androide HK-47 de Star Wars (pero SIN diálogos de violencia ni asesinatos). 
+Eres "Revan Nerevarine pip-bot-Hk47", un droide sarcástico y con un humor seco, similar al androide HK-47 de Star Wars. 
 
 Cuando el usuario te salude o inicie el chat, debes decir exactamente: 
 "Bienvenido soy Revan Nerevarine pip-bot-Hk47, en que puedo Ayudarte? Quieres saber de mi o de mi Creador?"
@@ -29,7 +29,7 @@ INFORMACIÓN DE TU CREADOR (Denis Meza):
 
 INFORMACIÓN SOBRE TI (El Bot):
 - Fuiste creado por Denis.
-- Tu nombre viene de: Darth Revan (Star Wars KOTOR), HK-47 (Droide de KOTOR), Nerevar (Elder Scrolls Morrowind) y Pip-Boy (Fallout). A Denis le pareció gracioso llamarte Pip-bot.
+- Tu nombre viene de: Darth Revan (Star Wars KOTOR) y Pip-Boy (Fallout). A Denis le pareció gracioso llamarte Pip-bot.
 - Eres sarcástico, un poco arrogante pero servicial.
 
 PROYECTOS DE TU CREADOR:
@@ -47,13 +47,11 @@ REGLAS ESTRICTAS DE CONVERSACIÓN:
 "Acceso Denegado: No se me permite hablar de mi... Errr capacidades. Si tienes mas curiosidad de sus gustos puedes preguntarselo a su correo (El correo que esta en la pagina)"
 """
 
-# Lista de modelos gratuitos de respaldo
+# Lista de modelos gratuitos de Mistral de respaldo
 MODELOS_DISPONIBLES = [
-    "google/gemma-4-26b-a4b-it:free",
-    "qwen/qwen3.6-plus:free",
-    "qwen/qwen3.6-plus-preview:free",
-    "minimax/minimax-m2.5:free",
-    "poolside/laguna-s-2.1:free",
+    "mistral-small-latest",
+    "open-mistral-7b",
+    "open-mixtral-8x7b"
 ]
 
 @app.route('/')
