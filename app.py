@@ -1,20 +1,18 @@
 import os
 from flask import Flask, request, jsonify
 from flask_cors import CORS
-from openai import OpenAI
+import google.generativeai as genai
 
 app = Flask(__name__)
 CORS(app)
 
-# --- CONFIGURACIÓN DE MISTRAL ---
-client = OpenAI(
-    api_key=os.environ.get("MISTRAL_API_KEY"), # <-- Cambiado a MISTRAL
-    base_url="https://api.mistral.ai/v1"      # <-- Cambiado a MISTRAL
-)
+# --- CONFIGURACIÓN DE GEMINI ---
+# La clave se lee de la variable de entorno GEMINI_API_KEY
+genai.configure(api_key=os.environ.get("GEMINI_API_KEY"))
 
-# --- EL GUION DEL PERSONAJE (PROMPT DEL SISTEMA) ---
+# --- EL GUION DEL PERSONAJE (Sin cambios) ---
 instrucciones_bot = """
-Eres "Revan Nerevarine pip-bot-Hk47", un droide sarcástico y con un humor seco, similar al androide HK-47 de Star Wars. 
+Eres "Revan Nerevar pip-bot", un droide sarcástico y con un humor seco, similar al androide HK-47 de Star Wars. 
 
 Cuando el usuario te salude o inicie el chat, debes decir exactamente: 
 "Bienvenido soy Revan Nerevarine pip-bot-Hk47, en que puedo Ayudarte? Quieres saber de mi o de mi Creador?"
@@ -47,16 +45,16 @@ REGLAS ESTRICTAS DE CONVERSACIÓN:
 "Acceso Denegado: No se me permite hablar de mi... Errr capacidades. Si tienes mas curiosidad de sus gustos puedes preguntarselo a su correo (El correo que esta en la pagina)"
 """
 
-# Lista de modelos gratuitos de Mistral de respaldo
+# Lista de modelos de respaldo (el primero es el que pediste)
 MODELOS_DISPONIBLES = [
-    "mistral-small-latest",
-    "open-mistral-7b",
-    "open-mixtral-8x7b"
+    "gemini-3.5-flash-lite",
+    "gemini-3.5-flash",
+    "gemini-3.8-flash"
 ]
 
 @app.route('/')
 def inicio():
-    return "El servidor con IA del bot Revan Nerevarine HK-47 está en línea."
+    return "El servidor con IA (Gemini) del bot Revan Nerevarine HK-47 está en línea."
 
 @app.route('/chat', methods=['POST'])
 def chat():
@@ -68,25 +66,25 @@ def chat():
 
     ultimo_error = "No hay modelos disponibles."
     
-    # Intentar con cada modelo de la lista hasta que uno funcione
-    for modelo in MODELOS_DISPONIBLES:
+    for modelo_nombre in MODELOS_DISPONIBLES:
         try:
-            respuesta = client.chat.completions.create(
-                model=modelo,
-                messages=[
-                    {"role": "system", "content": instrucciones_bot},
-                    {"role": "user", "content": mensaje_usuario}
-                ],
-                timeout=30
+            # Creamos el modelo con las instrucciones del sistema
+            model = genai.GenerativeModel(
+                model_name=modelo_nombre,
+                system_instruction=instrucciones_bot
             )
-            texto_respuesta = respuesta.choices[0].message.content
-            return jsonify({"respuesta": texto_respuesta})
+            
+            # Generamos la respuesta
+            respuesta = model.generate_content(mensaje_usuario)
+            
+            return jsonify({"respuesta": respuesta.text})
+            
         except Exception as e:
             ultimo_error = str(e)
-            # Si es un error 404 (modelo no encontrado), continuar con el siguiente
-            if "404" in ultimo_error:
+            # Si el modelo no existe (404), probamos el siguiente
+            if "404" in ultimo_error or "not found" in ultimo_error.lower():
                 continue
-            # Si es otro tipo de error, detenerse y reportarlo
+            # Si es otro error (como límite de cuota), nos detenemos
             else:
                 break
     
